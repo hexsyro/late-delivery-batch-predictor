@@ -1,5 +1,6 @@
 # Non-secret settings. The database URL is read from the environment (.env).
 data_dir: data/raw
+data_processed_dir: data/processed
 model_dir: models
 report_dir: reports
 training:

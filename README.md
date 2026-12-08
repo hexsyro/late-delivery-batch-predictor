@@ -8,7 +8,7 @@
 > **Feedback and issues are welcome:** please open a [GitHub issue](../../issues),
 > or reach out on X: [@hexsyro](https://x.com/hexsyro).
 >
-> *Last updated: 22 November 2026*
+> *Last updated: 08 December 2026*
 
 # 📦 Late-Delivery Batch Predictor
 
@@ -85,7 +85,7 @@ late-delivery-batch-predictor/
 
 ```bash
 git clone https://github.com/hexsyro/late-delivery-batch-predictor && cd late-delivery-batch-predictor
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/Scripts/activate     # Windows: .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
 docker compose up -d                                   # local PostgreSQL
