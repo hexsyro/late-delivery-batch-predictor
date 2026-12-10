@@ -1,21 +1,5 @@
 """Input validation: required columns, types and allowed values; splits valid and rejected rows."""
 import pandas as pd
-from sklearn.metrics import recall_score,average_precision_score, roc_auc_score
-
-import logging
-
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-
-def evaluate_pipeline(pipeline, X_test, y_test):
-    print("Multimodal pipeline fitted successfully! Features out:", pipeline.named_steps["prep"].get_feature_names_out())
-
-    pred = pipeline.predict(X_test); proba = pipeline.predict_proba(X_test)[:, 1]
-
-    return {"recall": recall_score(y_test, pred), 
-            "roc_auc": roc_auc_score(y_test, proba), 
-            "pr_auc": average_precision_score(y_test, proba)}
 
 def validate(df):
     REQUIRED = ["order_id", "order_purchase_timestamp", "customer_state"]

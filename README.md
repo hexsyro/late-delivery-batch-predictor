@@ -85,7 +85,7 @@ late-delivery-batch-predictor/
 
 ```bash
 git clone https://github.com/hexsyro/late-delivery-batch-predictor && cd late-delivery-batch-predictor
-python -m venv .venv && source .venv/Scripts/activate     # Windows: .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate  #Linux: .venv/Scripts/activate
 pip install -e ".[dev]"
 cp .env.example .env
 docker compose up -d                                   # local PostgreSQL

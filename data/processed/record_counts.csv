@@ -1,0 +1,11 @@
+table_name,n_rows
+batch_runs,0
+customers,99441
+order_items,112650
+order_payments,103886
+order_predictions,0
+orders,99441
+product_category_translation,71
+products,32951
+rejected_records,0
+sellers,3095

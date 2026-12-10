@@ -62,17 +62,3 @@ FROM orders
 WHERE order_status = 'delivered'
   AND order_delivered_customer_date IS NOT NULL;
 
-
-
-
------------------------------------------------------------
-
--- SELECT COUNT(*)                      AS n_rows,
---        COUNT(DISTINCT order_id)      AS n_orders,
---        (SELECT COUNT(*) FROM orders) AS n_orders_table
--- FROM order_features;
-
---  n_rows | n_orders | n_orders_table 
--- --------+----------+----------------
---   99441 |    99441 |          99441
--- (1 row)

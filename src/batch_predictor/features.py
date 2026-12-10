@@ -1,31 +1,39 @@
 """Reads the one-row-per-order feature set for a purchase-date window."""
 import pandas as pd
 import sqlalchemy
+from pathlib import Path
 
-def read_features(engine, start, end):
-    sql_path='sql/04_order_features.sql'
-    sql_script =pd.read_sql(sql_path)
+
+def read_features(engine, start, end, training=False):
+    print(f"Reading features for window {start} to {end}...")
+    sql_path=Path(__file__).resolve().parents[2]/ "sql" / '04_order_features.sql'
+    sql_script =sql_path.read_text(encoding="utf-8")
     with engine.begin() as conn:
         conn.execute(sqlalchemy.text(sql_script))    
-        df = pd.read_sql(conn.execute(sqlalchemy.text(
-        f"""
-            SELECT f.*,
-                l.is_late
-            FROM order_features f
-            JOIN order_labels l ON l.order_id = f.order_id
-            WHERE f.order_purchase_timestamp >= :${start}
-            AND f.order_purchase_timestamp <  :${end};
-        """)))
+        if training:
+            df = pd.read_sql(sqlalchemy.text(
+            f"""
+                SELECT f.*,
+                    l.is_late
+                FROM order_features f
+                JOIN order_labels l ON l.order_id = f.order_id
+                WHERE f.order_purchase_timestamp >= :start
+                AND f.order_purchase_timestamp <  :end;
+            """), conn, params={"start": start, "end": end})
+        else:
+            df = pd.read_sql(sqlalchemy.text(
+            f"""
+                SELECT f.* FROM order_features f
+                WHERE f.order_purchase_timestamp >= :start
+                AND f.order_purchase_timestamp < :end;
+            """), conn, params={"start": start, "end": end})
+
     return df
         
 
-def split_train_eval(
-    df: pd.DataFrame, train_end: str | pd.Timestamp
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    train_end_ts = pd.Timestamp(train_end)
-    eval_end_ts = train_end_ts + pd.DateOffset(months=1)
-
-    # Keep only delivered orders with a valid ground-truth label
+def split_train_eval(df, train_end_ts: pd.Timestamp, eval_end_ts: pd.Timestamp):
+    """Splits the dataframe into training and evaluation sets based on the configured date range."""
+    
     delivered = df[
         (df["order_status"] == "delivered") & (df["is_late"].notna())
     ].copy()

@@ -18,5 +18,8 @@ def build_pipeline(numeric,categorical):
     
     pre = ColumnTransformer([("num", numeric_steps, numeric),
                               ("cat", cat_steps, categorical)])
-    
-    return Pipeline([("pre", pre), ("model", LogisticRegression(max_iter=1000))])
+    model=LogisticRegression(max_iter=1000)
+    pipeline=Pipeline([("pre", pre), ("model", model)]).set_params(**{"model.solver": "liblinear",
+                                                                      "model.penalty": "l2",
+                                                                      "model.C": 1.0})
+    return pipeline

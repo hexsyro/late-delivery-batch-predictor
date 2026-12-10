@@ -2,12 +2,13 @@
 
 import pandas as pd
 import sqlalchemy
+from pathlib import Path
 from .db import get_engine
 from .config import load_settings
 
 
 def load_csv(settings, engine, csv_path, table, key_columns, date_columns):
-    csv_path=f"{settings.data_dir}/{csv_path}"
+    csv_path=Path(f"{settings.config['data_dir']}/{csv_path}")
     df = pd.read_csv(csv_path)
     df = df.drop(columns=["product_name_lenght", "product_description_lenght"], errors="ignore")
 
@@ -32,19 +33,27 @@ def load_csv(settings, engine, csv_path, table, key_columns, date_columns):
 
 
 def load_all(settings, engine, TABLES):
+    save_path=Path(settings.config['data_processed_dir'])
+    save_path.mkdir(parents=True, exist_ok=True)
     for csv_path, table, keys, dates in TABLES:
         load_csv(settings, engine, csv_path, table, keys, dates)
 
-    pd.read_sql("SELECT COUNT(*) FROM customers", engine).to_csv(f"{settings.data_processed_dir}/customers_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM orders", engine).to_csv(f"{settings.data_processed_dir}/orders_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM order_items", engine).to_csv(f"{settings.data_processed_dir}/order_items_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM order_payments", engine).to_csv(f"{settings.data_processed_dir}/order_payments_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM products", engine).to_csv(f"{settings.data_processed_dir}/products_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM sellers", engine).to_csv(f"{settings.data_processed_dir}/sellers_count.csv", index=False)
-    pd.read_sql("SELECT COUNT(*) FROM product_category_translation", engine).to_csv(f"{settings.data_processed_dir}/product_category_translation_count.csv", index=False)    
+    names = pd.read_sql(
+        "SELECT table_name FROM information_schema.tables "
+        "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
+        "ORDER BY table_name",
+        engine,
+    )["table_name"].tolist()
+
+    rows = []
+    for t in names:
+        n = pd.read_sql(f"SELECT COUNT(*) AS n FROM {t}", engine)["n"].iloc[0]
+        rows.append({"table_name": t, "n_rows": int(n)})
+
+    pd.DataFrame(rows).to_csv(save_path / "record_counts.csv", index=False)
     print("data counts saved successfully!")
 
-if __name__=='__main__':
+def main():
     TABLES = [
         ("olist_customers_dataset.csv", "customers", ["customer_id"], []),
         ("olist_sellers_dataset.csv", "sellers", ["seller_id"], []),
@@ -68,3 +77,6 @@ if __name__=='__main__':
     load_all(settings, engine, TABLES)
     print("all data loaded successfully!")
     print("Done!")
+
+if __name__=='__main__':
+    main()
