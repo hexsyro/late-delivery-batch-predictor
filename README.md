@@ -10,10 +10,10 @@ This project demonstrates a practical batch-ML workflow: data loading, model tra
 
 ## 🎯 Project Questions
 
-- Can late deliveries be flagged at purchase time, using only information available then?
-- How much better is a trained pipeline than a "predict the base rate" baseline?
-- Can a batch job be rerun any number of times without creating duplicate results?
-- Do invalid inputs get rejected with a clear, queryable reason instead of crashing the job?
+- **Can late deliveries be flagged at purchase time?** This is the intended use, but the current `v1` is not ready for that claim: its metadata includes order IDs, customer IDs, and order status. Remove features unavailable at purchase time, retrain, and re-evaluate before deployment.
+- **Does the model beat a base-rate baseline?** On the recorded time-based evaluation, the pipeline reached ROC-AUC `0.7188` versus `0.5000` for the class-prior baseline, with PR-AUC `0.2877`. However, recall at the current `0.50` threshold was `0.0000`, so it did not flag any late orders at that threshold.
+- **Are repeated batch runs safe?** Yes. A successful run with the same window and model version is skipped by default; the `(order_id, model_version)` key prevents duplicate prediction rows. `--force` updates existing predictions, while a new model version gets its own rows.
+- **Are invalid records handled clearly?** Row-level validation failures are written to `rejected_records` with a reason, while valid rows in that batch can still be scored. Missing required columns are a batch-level error rather than a row rejection.
 
 ---
 
