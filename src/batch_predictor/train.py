@@ -13,7 +13,10 @@ from .evaluate import evaluate_pipeline
 from .features import split_train_eval, read_features
 from .config import load_settings
 from .db import get_engine
+import logging
+from .logging_setup import setup_logging
 
+logger = logging.getLogger(__name__)
 
 
 def train_model(settings, pipeline, train, eval, numerical, categorical):
@@ -29,13 +32,13 @@ def train_model(settings, pipeline, train, eval, numerical, categorical):
     model_path=Path(settings.config["model_dir"])
     baseline=DummyClassifier(strategy="prior").fit(X_train,y_train)
     baseline_score=roc_auc_score(y_eval, baseline.predict_proba(X_eval)[:, 1])
-    print(f"Baseline ROC-AUC score: {baseline_score:.4f}")
+    logger.info(f"Baseline ROC-AUC score: {baseline_score:.4f}")
 
     pipeline.fit(X_train, y_train)
-    print("Pipeline fitted successfully!")
+    logger.info("Pipeline fitted successfully!")
     metrics = evaluate_pipeline(pipeline, X_eval, y_eval)
     metrics = {k: float(v) for k, v in metrics.items()}
-    print("Metrics:", metrics)
+    logger.info("Metrics:", metrics)
 
     if metrics["roc_auc"] < baseline_score:
         raise ValueError(f"Model did not beat the baseline score of {baseline_score}.")
@@ -43,7 +46,7 @@ def train_model(settings, pipeline, train, eval, numerical, categorical):
     # Save the pipeline with metadata
     version = "v1"
     joblib.dump(pipeline, model_path / f"model_{version}.joblib")
-    print(f"Pipeline saved to {model_path}")
+    logger.info(f"Pipeline saved to {model_path}")
 
     metadata = {
         "model_version": version,
@@ -62,45 +65,40 @@ def train_model(settings, pipeline, train, eval, numerical, categorical):
     metadata_path = model_path.parent / f"{model_path.stem}_metadata.json"
     with open(metadata_path, "w") as f:
         json.dump(metadata, f)    
-    print(f"Metadata saved to {metadata_path}")
+    logger.info(f"Metadata saved to {metadata_path}")
     return metadata
 
 
 
 def main():
-    print()
-    print()
+    logger.info("")
+    setup_logging()
     settings=load_settings()
+    engine=get_engine(settings)
     train_start=settings.config["training"]["train_start_date"]
     train_end=settings.config["training"]["train_end_date"]
     eval_end=settings.config["batches"]["first_batch_start"]
-    
-    engine=get_engine(settings)
-    print("db connection estabilisged successfully!")
 
     df=read_features(engine, start=train_start, end=eval_end, training=True)
-    print("Dataframe returned successfully!")
-    print(f"{len(df)} rows read from the database.")
-    print(df["is_late"].value_counts(normalize=True))
+    logger.info(f"{len(df)} rows read from the database.")
+    logger.info("%s", df["is_late"].value_counts(normalize=True))
 
     valid, rejected = validate(df)
-    print(f"Valid records: {len(valid)}, Rejected records: {len(rejected)}")
+    logger.info(f"Valid records: {len(valid)}, Rejected records: {len(rejected)}")
     valid.to_csv(Path(settings.config["data_processed_dir"]) / "valid_records.csv", index=False)
 
     numerical=valid.select_dtypes(include=["int64", "float64"]).drop(columns=["is_late"]).columns.tolist()
     categorical=valid.select_dtypes(include=["object", "category"]).columns.tolist()
-    print(f"Numerical features: {numerical}")
-    print(f"Categorical features: {categorical}")
+    logger.info(f"Numerical features: {numerical}")
+    logger.info(f"Categorical features: {categorical}")
     pipeline=build_pipeline(numerical, categorical)
-    print("Pipeline built successfully!")
+    logger.info("Pipeline built successfully!")
 
     train, eval=split_train_eval(valid, train_end_ts=train_end, eval_end_ts=eval_end)
-    print("input data splitted into train and evaluation sets successfully!")
-    print(f"Train set: {len(train)} rows, Evaluation set: {len(eval)} rows")
+    logger.info(f"Train set: {len(train)} rows, Evaluation set: {len(eval)} rows")
 
     train_model(settings, pipeline, train, eval, numerical, categorical)
-    print("Model trained and saved successfully!")
-    print("Done!")
+    logger.info("Model trained and saved successfully!")
 
 if __name__=='__main__':
     main()

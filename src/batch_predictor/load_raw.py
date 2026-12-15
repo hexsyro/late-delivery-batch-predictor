@@ -5,6 +5,10 @@ import sqlalchemy
 from pathlib import Path
 from .db import get_engine
 from .config import load_settings
+import logging
+from .logging_setup import setup_logging
+
+logger = logging.getLogger(__name__)
 
 
 def load_csv(settings, engine, csv_path, table, key_columns, date_columns):
@@ -15,7 +19,7 @@ def load_csv(settings, engine, csv_path, table, key_columns, date_columns):
     for col in date_columns:
         df[col] = pd.to_datetime(df[col], errors="coerce")
 
-    print(table, df.dtypes[date_columns])
+    logger.info("%s: date column types:\n%s",table, df.dtypes[date_columns])
 
     with engine.begin() as conn:
         df.to_sql('staging_tb', conn, if_exists="replace", index=False)
@@ -51,9 +55,10 @@ def load_all(settings, engine, TABLES):
         rows.append({"table_name": t, "n_rows": int(n)})
 
     pd.DataFrame(rows).to_csv(save_path / "record_counts.csv", index=False)
-    print("data counts saved successfully!")
+    logger.info("data counts saved successfully!")
 
 def main():
+    setup_logging()
     TABLES = [
         ("olist_customers_dataset.csv", "customers", ["customer_id"], []),
         ("olist_sellers_dataset.csv", "sellers", ["seller_id"], []),
@@ -71,12 +76,9 @@ def main():
     ]
 
     settings=load_settings()
-    print("settings loaded successfully!")
     engine=get_engine(settings)
-    print("db connection established successfully!")
     load_all(settings, engine, TABLES)
-    print("all data loaded successfully!")
-    print("Done!")
+    logger.info("all data loaded successfully!")
 
 if __name__=='__main__':
     main()

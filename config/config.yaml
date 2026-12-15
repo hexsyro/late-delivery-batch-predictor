@@ -9,4 +9,5 @@ training:
   train_end_date: "2018-03-01"
 batches:
   first_batch_start: "2018-05-01"
+  batch_end: "2018-10-17"
   window_days: 7

@@ -22,4 +22,6 @@ batch-predictor = "batch_predictor.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = ["integration: needs a running PostgreSQL (TEST_DATABASE_URL)"]
+addopts = "-q"
